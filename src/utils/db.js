@@ -29,7 +29,7 @@ const DEFAULT_LANDING_CONFIG = {
   heroTagline: "Award-Winning Creative Studio",
   heroTitle: "WE SHAPE <br> <span class=\"italic-serif text-accent\">Cinematic</span> <br> VISUAL STORIES",
   heroDescription: "Growlix is an elite creative agency handcrafting premium photography, videography, and bold brand identities that stand the test of time.",
-  heroBgImg: "/src/assets/hero_concept.png",
+  heroBgImg: "",
   
   socialInstagram: "",
   socialBehance: "",
@@ -72,7 +72,7 @@ const DEFAULT_LANDING_CONFIG = {
   service1Title: "Social Media Marketing",
   service1Desc: "We plan, curate, and scale high-end social media campaigns. From content strategy to running visual feeds that command audience attention.",
   service1Tags: "Campaign Curation, Strategy & Auditing, Copywriting, Audience Engagement",
-  service1Img: "/src/assets/hero_concept.png",
+  service1Img: "",
 
   service2Num: "02/",
   service2Title: "Web Dev & App Dev",
