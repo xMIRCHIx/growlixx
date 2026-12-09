@@ -663,6 +663,10 @@ export const db = {
     }
   },
 
+  async uploadFile(file) {
+    return this.uploadImage(file);
+  },
+
   async uploadImage(file) {
     if (!file) return null;
 

@@ -153,22 +153,28 @@ document.addEventListener('DOMContentLoaded', async () => {
       const gallery = JSON.parse(galleryInput.value || '[]');
       
       let uploadCount = 0;
+      let lastError = '';
       for (const file of files) {
         try {
           const compressed = await compressImage(file);
-          const url = await db.uploadFile(compressed);
+          const url = await db.uploadImage(compressed);
           if (url) {
             gallery.push(url);
             uploadCount++;
           }
         } catch (err) {
+          lastError = err.message || String(err);
           console.error("Failed to upload file inside multiple list:", file.name, err);
         }
       }
       
       galleryInput.value = JSON.stringify(gallery);
       renderGalleryPreviews(gallery);
-      showToast(`Successfully uploaded ${uploadCount} of ${files.length} images!`);
+      if (uploadCount === 0 && lastError) {
+        showToast(`Upload failed: ${lastError}`);
+      } else {
+        showToast(`Successfully uploaded ${uploadCount} of ${files.length} images!`);
+      }
       e.target.value = '';
     });
   }
