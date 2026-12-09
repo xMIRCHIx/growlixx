@@ -180,6 +180,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 });
 
+let draggedGalleryIndex = null;
+
 function renderGalleryPreviews(urls) {
   const container = document.getElementById('gallery-preview-container');
   if (!container) return;
@@ -189,11 +191,66 @@ function renderGalleryPreviews(urls) {
   }
 
   container.innerHTML = urls.map((url, idx) => `
-    <div style="position: relative; width: 68px; height: 68px; border-radius: 6px; border: 1px solid rgba(18,18,18,0.1); overflow: hidden; background: #fff; box-shadow: 0 2px 4px rgba(0,0,0,0.04);">
-      <img src="${url}" style="width: 100%; height: 100%; object-fit: cover;">
-      <button type="button" onclick="window.removeGalleryPhoto(${idx})" style="position: absolute; top: 2px; right: 2px; background: rgba(217, 56, 56, 0.9); color: #fff; border: none; border-radius: 50%; width: 18px; height: 18px; font-size: 11px; cursor: pointer; display: flex; align-items: center; justify-content: center; font-weight: bold; line-height: 1;">&times;</button>
+    <div class="gallery-thumb-item" draggable="true" data-index="${idx}" title="Drag to reorder" style="position: relative; width: 68px; height: 68px; border-radius: 6px; border: 2px solid rgba(18,18,18,0.1); overflow: hidden; background: #fff; box-shadow: 0 2px 4px rgba(0,0,0,0.04); cursor: grab; transition: transform 0.15s ease, border-color 0.15s ease, opacity 0.15s ease; user-select: none;">
+      <img src="${url}" draggable="false" style="width: 100%; height: 100%; object-fit: cover; pointer-events: none;">
+      <span style="position: absolute; bottom: 2px; left: 2px; background: rgba(18,18,18,0.72); color: #fff; border-radius: 4px; padding: 0 4px; font-size: 10px; font-weight: 600; line-height: 15px; pointer-events: none;">${idx + 1}</span>
+      <button type="button" onclick="event.stopPropagation(); window.removeGalleryPhoto(${idx})" style="position: absolute; top: 2px; right: 2px; background: rgba(217, 56, 56, 0.9); color: #fff; border: none; border-radius: 50%; width: 18px; height: 18px; font-size: 11px; cursor: pointer; display: flex; align-items: center; justify-content: center; font-weight: bold; line-height: 1;">&times;</button>
     </div>
   `).join('');
+
+  const items = container.querySelectorAll('.gallery-thumb-item');
+  items.forEach(item => {
+    item.addEventListener('dragstart', (e) => {
+      draggedGalleryIndex = Number(item.dataset.index);
+      item.style.opacity = '0.45';
+      item.style.cursor = 'grabbing';
+      e.dataTransfer.effectAllowed = 'move';
+      e.dataTransfer.setData('text/plain', String(draggedGalleryIndex));
+    });
+
+    item.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'move';
+      const targetIdx = Number(item.dataset.index);
+      if (targetIdx !== draggedGalleryIndex) {
+        item.style.borderColor = '#b8945f';
+        item.style.transform = 'scale(1.06)';
+      }
+    });
+
+    item.addEventListener('dragleave', () => {
+      item.style.borderColor = 'rgba(18,18,18,0.1)';
+      item.style.transform = '';
+    });
+
+    item.addEventListener('drop', (e) => {
+      e.preventDefault();
+      const targetIdx = Number(item.dataset.index);
+      item.style.borderColor = 'rgba(18,18,18,0.1)';
+      item.style.transform = '';
+
+      if (draggedGalleryIndex === null || draggedGalleryIndex === targetIdx) return;
+
+      const galleryInput = document.getElementById('modal-project-gallery');
+      if (!galleryInput) return;
+      const gallery = JSON.parse(galleryInput.value || '[]');
+      if (draggedGalleryIndex < 0 || draggedGalleryIndex >= gallery.length) return;
+
+      const [moved] = gallery.splice(draggedGalleryIndex, 1);
+      gallery.splice(targetIdx, 0, moved);
+      galleryInput.value = JSON.stringify(gallery);
+      draggedGalleryIndex = null;
+      renderGalleryPreviews(gallery);
+    });
+
+    item.addEventListener('dragend', () => {
+      draggedGalleryIndex = null;
+      item.style.opacity = '1';
+      item.style.cursor = 'grab';
+      item.style.borderColor = 'rgba(18,18,18,0.1)';
+      item.style.transform = '';
+    });
+  });
 }
 
 window.removeGalleryPhoto = async (index) => {
