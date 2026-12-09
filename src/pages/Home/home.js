@@ -161,7 +161,7 @@ async function renderHomeContent() {
     } else {
       portfolioGrid.innerHTML = finalFeaturedList.map((project, idx) => {
         const sizeClass = idx % 3 === 0 ? 'p-large' : 'p-medium';
-        const isHorizontal = ['video editing', 'videography', 'website development', 'software development'].includes(project.category.toLowerCase());
+        const isHorizontal = ['video editing', 'videography', 'website development', 'software development', 'app development', 'social media marketing'].includes(project.category.toLowerCase());
         const horizontalClass = isHorizontal ? 'horizontal-thumb' : '';
         const videoMarkup = project.videoUrl
           ? `<video src="${project.videoUrl}" loop muted playsinline class="portfolio-hover-video" style="position: absolute; top:0; left:0; width:100%; height:100%; object-fit:cover; opacity:0; transition: opacity 0.4s ease; pointer-events: none; z-index: 1;"></video>`
@@ -1141,12 +1141,12 @@ function initServicesModal() {
     'Web Dev & App Dev': 'Website Development',
     'Web Dev': 'Website Development',
     'Website Development': 'Website Development',
+    'App Development': 'App Development',
+    'Software Development': 'Software Development',
     'Video Editing': 'Video Editing',
     'Social Media Marketing': 'Social Media Marketing',
     'Graphics Design': 'Graphic Design',
     'Graphic Design': 'Graphic Design',
-    'Brand Identity': 'Brand Identity',
-    'Photography & Videography': 'Photography',
     'Photography': 'Photography',
     'Videography': 'Videography'
   };

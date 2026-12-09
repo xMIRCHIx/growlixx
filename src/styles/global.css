@@ -3524,6 +3524,7 @@ img {
     grid-template-columns: repeat(4, 1fr) !important;
     column-gap: 2rem !important;
     row-gap: 3.5rem !important;
+    align-items: start !important;
   }
   
   /* Remove translation shifts on PC so items align flat */
@@ -3539,6 +3540,7 @@ img {
     grid-template-columns: repeat(2, 1fr) !important;
     column-gap: 1.2rem !important;
     row-gap: 2.2rem !important;
+    align-items: start !important;
   }
   
   .portfolio-grid .portfolio-item, .archive-grid .portfolio-item {
@@ -3552,10 +3554,13 @@ img {
   background: #ffffff;
   border: 1px solid rgba(18, 18, 18, 0.05) !important;
   border-radius: 1.2rem !important;
-  padding: 1.2rem !important;
+  padding: 1.1rem !important;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.02) !important;
   transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1) !important;
   width: 100% !important;
+  display: flex !important;
+  flex-direction: column !important;
+  height: auto !important;
 }
 
 .archive-grid .portfolio-item:hover {
@@ -3565,10 +3570,16 @@ img {
 }
 
 .archive-grid .portfolio-img-container {
-  aspect-ratio: 4/5 !important;
-  margin-bottom: 1.2rem !important;
+  aspect-ratio: 4/5;
+  margin-bottom: 1rem !important;
   border-radius: 0.8rem !important;
   overflow: hidden;
+  position: relative;
+  width: 100%;
+}
+
+.archive-grid .portfolio-img-container.horizontal-thumb {
+  aspect-ratio: 16/10 !important;
 }
 
 .portfolio-card-title {
@@ -4247,7 +4258,7 @@ body.lightbox-active {
 
 /* Portfolio Archive Page Custom Styling */
 .portfolio-archive-section {
-  padding-top: 7rem !important;
+  padding-top: 8.5rem !important;
   padding-bottom: 4rem !important;
 }
 

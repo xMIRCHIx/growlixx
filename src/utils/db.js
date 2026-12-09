@@ -8,6 +8,8 @@
 const SUPABASE_RAW_URL = import.meta.env.VITE_SUPABASE_URL || 'https://lbcwprjvbcjslietlekz.supabase.co';
 const SUPABASE_URL = `${SUPABASE_RAW_URL.replace(/\/$/, '')}/rest/v1`;
 const ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxiY3dwcmp2YmNqc2xpZXRsZWt6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODM0MzgzNTcsImV4cCI6MjA5OTAxNDM1N30.Cb7yAbIKz32aCePylauKu7jGEKnhAEp6-baZfVG6hi0';
+const R2_PUBLIC_URL = (import.meta.env.VITE_R2_PUBLIC_URL || 'https://pub-3f39d7233e7f4249947ed2f2d505d764.r2.dev').replace(/\/+$/, '');
+const MAX_PROXY_UPLOAD_BYTES = 4 * 1024 * 1024; // 4 MB (stays safely under Vercel 4.5 MB body limit)
 
 const HEADERS = {
   'Content-Type': 'application/json',
@@ -205,7 +207,7 @@ const DEFAULT_SEED_PROJECTS = [
     id: "3",
     title: "Luxe Essence Brand",
     client: "Luxe Essence LLC",
-    category: "Brand Identity",
+    category: "Software Development",
     shortDescription: "A complete visual universe for a high-end sustainable cosmetic brand, including packaging.",
     detailedDescription: "A full scale brand identity transformation. We crafted everything from custom typography logos to glass packaging structures, focusing on neutral cream tones and premium tactile sensations.",
     challenge: "Creating a packaging system that feels premium and luxury while using 100% recycled glass and organic inks.",
@@ -664,34 +666,53 @@ export const db = {
   async uploadImage(file) {
     if (!file) return null;
 
+    const fileName = file.name || `upload_${Date.now()}.bin`;
+    const contentType = file.type || 'application/octet-stream';
+
     try {
-      const fileName = `${Date.now()}_${file.name.replace(/[^a-zA-Z0-9.-]/g, '_')}`;
-      const uploadUrl = `${SUPABASE_RAW_URL}/storage/v1/object/growlix-media/${fileName}`;
-      
-      const res = await fetch(uploadUrl, {
+      // Large files (>4 MB, e.g. videos): upload directly to Cloudflare R2 via presigned PUT URL
+      if (file.size > MAX_PROXY_UPLOAD_BYTES) {
+        const presignRes = await fetch(
+          `/api/r2-upload?filename=${encodeURIComponent(fileName)}&contentType=${encodeURIComponent(contentType)}`
+        );
+        const presignData = await presignRes.json().catch(() => ({}));
+        if (!presignRes.ok || !presignData.ok || !presignData.uploadUrl) {
+          throw new Error(presignData.error || `Presign failed: HTTP ${presignRes.status}`);
+        }
+
+        const putRes = await fetch(presignData.uploadUrl, {
+          method: 'PUT',
+          headers: { 'Content-Type': contentType },
+          body: file
+        });
+        if (!putRes.ok) {
+          throw new Error(`Direct R2 upload failed: HTTP ${putRes.status}`);
+        }
+        return presignData.url;
+      }
+
+      // Standard images (<=4 MB): proxy through /api/r2-upload into Cloudflare R2 growlix/ folder
+      const res = await fetch('/api/r2-upload', {
         method: 'POST',
         headers: {
-          'apikey': ANON_KEY,
-          'Authorization': `Bearer ${ANON_KEY}`,
-          'Content-Type': file.type
+          'X-File-Name': encodeURIComponent(fileName),
+          'Content-Type': contentType
         },
         body: file
       });
 
-      if (!res.ok) {
-        const errJson = await res.json().catch(() => ({}));
-        throw new Error(errJson.message || errJson.error || `HTTP ${res.status} ${res.statusText}`);
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.ok || !data.url) {
+        throw new Error(data.error || `R2 upload failed: HTTP ${res.status}`);
       }
 
-      // Return public retrieval URL
-      const publicUrl = `${SUPABASE_RAW_URL}/storage/v1/object/public/growlix-media/${fileName}`;
-      return publicUrl;
+      return data.url;
     } catch (e) {
-      console.warn("Storage upload failed:", e);
+      console.warn("Cloudflare R2 upload failed:", e);
       if (isUsingSupabase) {
         throw e;
       }
-      // LocalStorage fallback: convert to base64
+      // Offline LocalStorage fallback: convert to base64
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = () => resolve(reader.result);
@@ -851,8 +872,34 @@ export const db = {
     return false;
   },
 
+  isManagedStorageUrl(fileUrl) {
+    if (!fileUrl || typeof fileUrl !== 'string') return false;
+    return (
+      fileUrl.startsWith(R2_PUBLIC_URL + '/') ||
+      fileUrl.includes('.r2.dev/') ||
+      fileUrl.includes('/growlix-media/')
+    );
+  },
+
   async deleteFileFromStorage(fileUrl) {
     if (!fileUrl) return;
+
+    // 1. Delete from Cloudflare R2
+    if (fileUrl.startsWith(R2_PUBLIC_URL + '/') || fileUrl.includes('.r2.dev/')) {
+      try {
+        await fetch('/api/r2-delete', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ url: fileUrl })
+        });
+        console.log("Deleted file from Cloudflare R2:", fileUrl);
+      } catch (e) {
+        console.warn("Failed to delete file from R2:", fileUrl, e);
+      }
+      return;
+    }
+
+    // 2. Legacy Supabase storage cleanup (if any old URL remains)
     const match = fileUrl.match(/\/growlix-media\/([^?#]+)/);
     if (!match) return;
     const fileName = match[1];
@@ -864,7 +911,7 @@ export const db = {
           'Authorization': `Bearer ${ANON_KEY}`
         }
       });
-      console.log("Deleted file from storage:", fileName);
+      console.log("Deleted legacy file from Supabase storage:", fileName);
     } catch (e) {
       console.warn("Failed to delete file from storage:", fileUrl, e);
     }

@@ -199,7 +199,7 @@ window.removeGalleryPhoto = async (index) => {
   galleryInput.value = JSON.stringify(gallery);
   renderGalleryPreviews(gallery);
 
-  if (removedUrl && removedUrl.includes('/growlix-media/')) {
+  if (removedUrl && db.isManagedStorageUrl(removedUrl)) {
     await db.deleteFileFromStorage(removedUrl);
   }
 };
@@ -1104,17 +1104,17 @@ async function handleDeleteProject(id) {
     showToast("Deleting project assets...");
     try {
       // 1. Delete thumbnail if it exists in storage bucket
-      if (proj.thumbnail && proj.thumbnail.includes('/growlix-media/')) {
+      if (proj.thumbnail && db.isManagedStorageUrl(proj.thumbnail)) {
         await db.deleteFileFromStorage(proj.thumbnail);
       }
       // 2. Delete coverImage if it is different
-      if (proj.coverImage && proj.coverImage !== proj.thumbnail && proj.coverImage.includes('/growlix-media/')) {
+      if (proj.coverImage && proj.coverImage !== proj.thumbnail && db.isManagedStorageUrl(proj.coverImage)) {
         await db.deleteFileFromStorage(proj.coverImage);
       }
       // 3. Delete gallery images if present
       if (proj.gallery && Array.isArray(proj.gallery)) {
         for (const img of proj.gallery) {
-          if (img && img.includes('/growlix-media/')) {
+          if (img && db.isManagedStorageUrl(img)) {
             await db.deleteFileFromStorage(img);
           }
         }
@@ -1142,11 +1142,11 @@ async function handleDeleteUgc(id) {
     showToast("Deleting UGC assets...");
     try {
       // 1. Delete thumbnail if it exists in storage bucket
-      if (item.thumbnail && item.thumbnail.includes('/growlix-media/')) {
+      if (item.thumbnail && db.isManagedStorageUrl(item.thumbnail)) {
         await db.deleteFileFromStorage(item.thumbnail);
       }
       // 2. Delete local video file if uploaded to storage bucket
-      if (item.videoUrl && item.videoUrl.includes('/growlix-media/')) {
+      if (item.videoUrl && db.isManagedStorageUrl(item.videoUrl)) {
         await db.deleteFileFromStorage(item.videoUrl);
       }
     } catch (e) {
@@ -1232,7 +1232,7 @@ function toggleDynamicFields() {
   const categoryLower = category.toLowerCase();
   
   const isVideo = ['videography', 'video editing', 'social media marketing'].includes(categoryLower);
-  const isWebsite = ['website development', 'software development'].includes(categoryLower);
+  const isWebsite = ['website development', 'software development', 'app development'].includes(categoryLower);
 
   console.log('toggleDynamicFields category:', category, 'isVideo:', isVideo, 'isWebsite:', isWebsite);
 

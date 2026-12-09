@@ -9,13 +9,12 @@ let activeScrollTriggers = [];
 const CATEGORY_PRIORITY = [
   "All",
   "Video Editing",
-  "Photography & Videography",
   "Photography",
   "Videography",
   "Graphic Design",
-  "Brand Identity",
   "Social Media Marketing",
   "Website Development",
+  "App Development",
   "Software Development"
 ];
 const PROJECTS_PER_PAGE = 6;
@@ -48,15 +47,17 @@ async function renderPortfolioContent() {
     // Match against priority list
     matchedCategory = orderedCategories.find(cat => cat.trim().toLowerCase().replace(/[-_]/g, ' ') === cleanUrlCat);
     
-    // Also try fuzzy matches (e.g. "branding" matching "Brand Identity" or "social-media" matching "Social Media Marketing")
+    // Also try fuzzy matches
     if (!matchedCategory) {
       matchedCategory = orderedCategories.find(cat => {
         const catLower = cat.trim().toLowerCase();
         return catLower.includes(cleanUrlCat) || cleanUrlCat.includes(catLower) ||
-               (cleanUrlCat === 'branding' && catLower === 'brand identity') ||
+               (cleanUrlCat === 'branding' && catLower === 'software development') ||
+               (cleanUrlCat === 'brand identity' && catLower === 'software development') ||
                (cleanUrlCat === 'web dev' && catLower === 'website development') ||
-               (cleanUrlCat === 'photography' && catLower === 'photography & videography') ||
-               (cleanUrlCat === 'videography' && catLower === 'photography & videography');
+               (cleanUrlCat === 'app dev' && catLower === 'app development') ||
+               (cleanUrlCat === 'app development' && catLower === 'app development') ||
+               (cleanUrlCat === 'software dev' && catLower === 'software development');
       });
     }
   }
@@ -186,8 +187,8 @@ function applyFilterAndSearch(animate = true) {
       const pCat = (p.category || '').trim().toLowerCase();
       const fCat = activeFilter.trim().toLowerCase();
       return pCat === fCat || 
-             (fCat === 'brand identity' && pCat === 'branding') ||
-             (fCat === 'photography & videography' && (pCat === 'photography' || pCat === 'videography'));
+             (fCat === 'software development' && (pCat === 'software development' || pCat === 'brand identity')) ||
+             (fCat === 'app development' && pCat === 'app development');
     });
   }
 
@@ -230,6 +231,7 @@ function applyFilterAndSearch(animate = true) {
     }
   } else {
     renderGridItems();
+    animateInGridItems();
   }
 }
 
@@ -255,22 +257,23 @@ function renderGridItems() {
   grid.innerHTML = visibleProjects.map((project, idx) => {
     const sizeClass = idx % 3 === 0 ? 'p-large' : 'p-medium';
     const categoryClean = (project.category || '').trim().toLowerCase().replace(/[-_]/g, ' ');
-    const isHorizontal = ['video editing', 'videography', 'website development', 'software development'].includes(categoryClean);
+    const isHorizontal = ['video editing', 'videography', 'website development', 'software development', 'app development', 'social media marketing'].includes(categoryClean);
     const horizontalClass = isHorizontal ? 'horizontal-thumb' : '';
-    const inlineStyle = isHorizontal ? 'style="aspect-ratio: 16/9 !important;"' : '';
+    const imgStyle = isHorizontal ? 'object-fit: cover; object-position: top center;' : 'object-fit: cover; object-position: center center;';
+    const containerRatio = isHorizontal ? 'aspect-ratio: 16/10 !important;' : 'aspect-ratio: 4/5 !important;';
     const videoMarkup = project.videoUrl
       ? `<video src="${project.videoUrl}" loop muted playsinline class="portfolio-hover-video" style="position: absolute; top:0; left:0; width:100%; height:100%; object-fit:cover; opacity:0; transition: opacity 0.4s ease; pointer-events: none; z-index: 1;"></video>`
       : '';
 
     const resolvedThumb = resolveProjectThumbnail(project);
     const imgMarkup = resolvedThumb
-      ? `<img src="${resolvedThumb}" alt="${project.title}" class="portfolio-img" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+      ? `<img src="${resolvedThumb}" alt="${project.title}" class="portfolio-img" style="${imgStyle}" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
          <div class="portfolio-img-placeholder" style="width: 100%; height: 100%; display: none; align-items: center; justify-content: center; background: linear-gradient(135deg, #1c1c1c 0%, #0d0d0d 100%); border: 1px solid rgba(255,255,255,0.05); color: var(--accent); font-family: var(--font-display); font-size: 3rem; font-weight: 800; text-transform: uppercase;">${project.title.substring(0, 2)}</div>`
       : `<div class="portfolio-img-placeholder" style="width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg, #1c1c1c 0%, #0d0d0d 100%); border: 1px solid rgba(255,255,255,0.05); color: var(--accent); font-family: var(--font-display); font-size: 3rem; font-weight: 800; text-transform: uppercase;">${project.title.substring(0, 2)}</div>`;
 
     return `
       <div class="portfolio-item ${sizeClass} fade-item" data-id="${project.id}" style="cursor: pointer;">
-        <div class="portfolio-img-container revealed ${horizontalClass}" ${inlineStyle}>
+        <div class="portfolio-img-container revealed ${horizontalClass}" style="${containerRatio}">
           ${imgMarkup}
           ${videoMarkup}
           <div class="portfolio-overlay">
